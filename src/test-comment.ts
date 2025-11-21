@@ -19,21 +19,32 @@ async function testComment() {
         await browserController.page?.goto(config.THREADS_URL);
         await browserController.page?.waitForLoadState('networkidle');
 
-        // 1. Warmup: Scroll for 30-60s
-        console.log('🔥 Warming up: Scrolling feed for 30-60s...');
+        // 1. Warmup: Scroll for 2-5 MINUTES (be very cautious)
+        console.log('🔥 Warming up: Scrolling feed for 2-5 minutes...');
         const warmupStartTime = Date.now();
-        const warmupDuration = Math.random() * 30000 + 30000; // 30-60s
+        const warmupDuration = Math.random() * 180000 + 120000; // 2-5 minutes
+        console.log(`   Target warmup: ${Math.round(warmupDuration / 1000)}s`);
 
         while (Date.now() - warmupStartTime < warmupDuration) {
             await browserController.checkForChallenge();
             await browserController.humanScroll();
 
-            // Occasionally idle during warmup (20% chance)
-            if (Math.random() < 0.2) {
-                await humanBehavior.idle(browserController.page!, 2000, 6000);
+            // Frequently idle during warmup (30% chance - look like real user)
+            if (Math.random() < 0.3) {
+                await humanBehavior.idle(browserController.page!, 3000, 10000); // 3-10s idle
             }
 
-            await browserController.page?.waitForTimeout(Math.random() * 3000 + 1000);
+            // Mouse movements (40% chance)
+            if (Math.random() < 0.4) {
+                await browserController.randomMouseMovement();
+            }
+
+            // Occasionally scroll up (15% chance)
+            if (Math.random() < 0.15) {
+                await browserController.scrollUp();
+            }
+
+            await browserController.page?.waitForTimeout(Math.random() * 4000 + 2000); // 2-6s between scrolls
         }
 
         console.log('✅ Warmup complete. Looking for a post to comment on...\n');
@@ -123,8 +134,8 @@ async function testComment() {
 
         if (commented) {
             console.log('\n🎉 TEST COMPLETE: Successfully commented on 1 post!');
-            console.log('⏳ Waiting 60s to observe and verify...');
-            await browserController.page?.waitForTimeout(60000);
+            console.log('⏳ Waiting 2 minutes to observe and verify...');
+            await browserController.page?.waitForTimeout(120000); // 2 minutes
         } else {
             console.log('\n⚠️ TEST INCOMPLETE: Could not comment on any post.');
         }
