@@ -97,9 +97,123 @@ class BrowserController {
 
     async humanScroll() {
         if (!this.page) throw new Error('Page not initialized');
-        const scrollAmount = Math.floor(Math.random() * 500) + 200;
-        await this.page.mouse.wheel(0, scrollAmount);
+
+        // Total scroll distance (200-700px)
+        const totalScroll = Math.floor(Math.random() * 500) + 200;
+
+        // Break it into small increments for smooth scrolling
+        const steps = Math.floor(Math.random() * 10) + 15; // 15-25 steps
+        const scrollPerStep = totalScroll / steps;
+
+        // Get current viewport size for random mouse movements
+        const viewport = this.page.viewportSize();
+        const maxX = viewport?.width || 1280;
+        const maxY = viewport?.height || 800;
+
+        // Scroll in small increments with slight variations
+        for (let i = 0; i < steps; i++) {
+            // Add some randomness to each step (±20%)
+            const variance = scrollPerStep * (Math.random() * 0.4 - 0.2);
+            const stepScroll = scrollPerStep + variance;
+
+            await this.page.mouse.wheel(0, stepScroll);
+
+            // Occasionally move mouse a bit (30% chance) - humans do this while scrolling
+            if (Math.random() < 0.3) {
+                const randomX = Math.floor(Math.random() * maxX * 0.6) + maxX * 0.2; // Keep in center area
+                const randomY = Math.floor(Math.random() * maxY * 0.6) + maxY * 0.2;
+                await this.page.mouse.move(randomX, randomY, { steps: 5 });
+
+                // Micro-pause after mouse movement (10-50ms)
+                await this.page.waitForTimeout(Math.random() * 40 + 10);
+            }
+
+            // Small delay between steps (10-40ms) - makes it smooth
+            await this.page.waitForTimeout(Math.random() * 30 + 10);
+        }
+
+        // Pause after scrolling (like human reading)
         await this.page.waitForTimeout(Math.random() * 1000 + 500);
+    }
+
+    /**
+     * Scroll UP (backwards) - humans sometimes do this to re-read or check something
+     * Call this randomly in the main loop
+     */
+    async scrollUp() {
+        if (!this.page) throw new Error('Page not initialized');
+
+        // Scroll up a smaller amount (100-300px)
+        const totalScroll = Math.floor(Math.random() * 200) + 100;
+
+        const steps = Math.floor(Math.random() * 8) + 10; // 10-18 steps
+        const scrollPerStep = totalScroll / steps;
+
+        for (let i = 0; i < steps; i++) {
+            const variance = scrollPerStep * (Math.random() * 0.4 - 0.2);
+            const stepScroll = scrollPerStep + variance;
+
+            // Negative scroll = upward
+            await this.page.mouse.wheel(0, -stepScroll);
+            await this.page.waitForTimeout(Math.random() * 30 + 10);
+        }
+
+        // Pause after scrolling up
+        await this.page.waitForTimeout(Math.random() * 1500 + 500);
+    }
+
+    /**
+     * Idle time - just stare at the screen doing nothing
+     * Randomized duration
+     */
+    async randomIdleTime() {
+        if (!this.page) throw new Error('Page not initialized');
+
+        // Idle for 2-8 seconds
+        const idleDuration = Math.floor(Math.random() * 6000) + 2000;
+        console.log(`💤 Idle time: staring at screen for ${Math.round(idleDuration / 1000)}s...`);
+
+        // During idle, occasionally move mouse slightly (like humans fidgeting)
+        const idleStart = Date.now();
+        while (Date.now() - idleStart < idleDuration) {
+            // 20% chance to slightly move mouse every 500ms
+            if (Math.random() < 0.2) {
+                const viewport = this.page.viewportSize();
+                const maxX = viewport?.width || 1280;
+                const maxY = viewport?.height || 800;
+
+                const randomX = Math.floor(Math.random() * maxX);
+                const randomY = Math.floor(Math.random() * maxY);
+
+                // Move very slowly (more steps = slower)
+                await this.page.mouse.move(randomX, randomY, { steps: 20 });
+            }
+
+            await this.page.waitForTimeout(500);
+        }
+    }
+
+    /**
+     * Random subtle mouse movement without any action
+     * Like humans moving cursor while reading
+     */
+    async randomMouseMovement() {
+        if (!this.page) throw new Error('Page not initialized');
+
+        const viewport = this.page.viewportSize();
+        const maxX = viewport?.width || 1280;
+        const maxY = viewport?.height || 800;
+
+        // Move to random position
+        const randomX = Math.floor(Math.random() * maxX);
+        const randomY = Math.floor(Math.random() * maxY);
+
+        // Smooth movement with randomized speed (10-30 steps)
+        const steps = Math.floor(Math.random() * 20) + 10;
+        await this.page.mouse.move(randomX, randomY, { steps });
+
+        // Micro-pause after movement (50-200ms)
+        await this.page.waitForTimeout(Math.random() * 150 + 50);
     }
 
     async checkForChallenge() {

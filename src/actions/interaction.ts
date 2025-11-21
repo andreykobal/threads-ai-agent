@@ -2,6 +2,26 @@ import { type Page, type Locator } from 'playwright';
 import { browserController } from '../core/browser';
 
 class InteractionManager {
+    /**
+     * Click at a random position within the element (not center)
+     * This makes clicks look more human-like
+     */
+    private async randomClickPosition(locator: Locator) {
+        const box = await locator.boundingBox();
+        if (!box) {
+            // Fallback to regular click if we can't get bounding box
+            await locator.click();
+            return;
+        }
+
+        // Click at a random position within the element
+        // Leave some margin from edges (10-90% of width/height)
+        const x = box.width * (0.1 + Math.random() * 0.8);
+        const y = box.height * (0.1 + Math.random() * 0.8);
+
+        await locator.click({ position: { x, y } });
+    }
+
     async likePost(postElement: Locator) {
         // Check if already liked
         const unlikeButton = postElement.locator('svg[aria-label="Unlike"]');
@@ -10,21 +30,30 @@ class InteractionManager {
             return false;
         }
 
-        const likeButton = postElement.locator('svg[aria-label="Like"]');
-        if (await likeButton.isVisible()) {
-            // Click the parent div/button just to be safe, or the svg itself
-            await likeButton.click();
+        // Find the button container that has the Like SVG
+        // Click the div[role="button"] that contains svg[aria-label="Like"]
+        const likeButton = postElement.locator('div[role="button"]:has(svg[aria-label="Like"])').first();
+
+        if (await likeButton.count() > 0) {
+            await this.randomClickPosition(likeButton);
             console.log('Liked post');
+
+            // Wait a bit to ensure action registers (randomized for natural behavior)
+            const postLikeDelay = Math.random() * 500 + 500; // 500-1000ms
+            await postElement.page().waitForTimeout(postLikeDelay);
             return true;
         }
+
+        console.log('Like button not found');
         return false;
     }
 
     async commentOnPost(postElement: Locator, text: string) {
-        // Click reply button
-        const replyButton = postElement.locator('svg[aria-label="Reply"]');
-        if (await replyButton.isVisible()) {
-            await replyButton.click();
+        // Click reply button - find the button container that has Reply SVG
+        const replyButton = postElement.locator('div[role="button"]:has(svg[aria-label="Reply"])').first();
+
+        if (await replyButton.count() > 0) {
+            await this.randomClickPosition(replyButton);
 
             // Wait for modal or input
             const page = browserController.page;
@@ -41,7 +70,7 @@ class InteractionManager {
             // Since humanType uses page.locator(selector), we can't pass a locator object.
             // We'll modify humanType or just click and type manually here to be safe with .last()
 
-            await textbox.click();
+            await this.randomClickPosition(textbox);
 
             // Type with occasional errors and variable speed (inline implementation of humanType logic for locator)
             for (let i = 0; i < text.length; i++) {
@@ -69,7 +98,7 @@ class InteractionManager {
             // Wait for it to be visible and enabled
             try {
                 await sendButton.waitFor({ state: 'visible', timeout: 5000 });
-                await sendButton.click();
+                await this.randomClickPosition(sendButton);
                 console.log('Commented:', text);
                 return true;
             } catch (error) {
@@ -87,7 +116,7 @@ class InteractionManager {
         // For simplicity, let's look for a visible "Follow" button in the post container.
         const followButton = postElement.locator('button:has-text("Follow")');
         if (await followButton.isVisible()) {
-            await followButton.click();
+            await this.randomClickPosition(followButton);
             console.log('Followed user');
             return true;
         }

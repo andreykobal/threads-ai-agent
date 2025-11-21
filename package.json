@@ -6,7 +6,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "login": "tsx login.ts",
     "start": "tsx src/index.ts",
-    "test:run": "tsx src/test-run.ts",
+    "test:like": "tsx src/test-like.ts",
+    "test:comment": "tsx src/test-comment.ts",
     "debug:selector": "tsx src/debug-selector.ts"
   },
   "keywords": [],
