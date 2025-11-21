@@ -1,27 +1,8 @@
 import { type Page, type Locator } from 'playwright';
 import { browserController } from '../core/browser';
+import { humanBehavior } from '../core/human-behavior';
 
 class InteractionManager {
-    /**
-     * Click at a random position within the element (not center)
-     * This makes clicks look more human-like
-     */
-    private async randomClickPosition(locator: Locator) {
-        const box = await locator.boundingBox();
-        if (!box) {
-            // Fallback to regular click if we can't get bounding box
-            await locator.click();
-            return;
-        }
-
-        // Click at a random position within the element
-        // Leave some margin from edges (10-90% of width/height)
-        const x = box.width * (0.1 + Math.random() * 0.8);
-        const y = box.height * (0.1 + Math.random() * 0.8);
-
-        await locator.click({ position: { x, y } });
-    }
-
     async likePost(postElement: Locator) {
         // Check if already liked
         const unlikeButton = postElement.locator('svg[aria-label="Unlike"]');
@@ -31,16 +12,25 @@ class InteractionManager {
         }
 
         // Find the button container that has the Like SVG
-        // Click the div[role="button"] that contains svg[aria-label="Like"]
         const likeButton = postElement.locator('div[role="button"]:has(svg[aria-label="Like"])').first();
 
         if (await likeButton.count() > 0) {
-            await this.randomClickPosition(likeButton);
+            await humanBehavior.humanClick(likeButton);
             console.log('Liked post');
 
             // Wait a bit to ensure action registers (randomized for natural behavior)
             const postLikeDelay = Math.random() * 500 + 500; // 500-1000ms
             await postElement.page().waitForTimeout(postLikeDelay);
+
+            // 1-2% chance to unlike (change of mind)
+            const unlikeBtn = postElement.locator('div[role="button"]:has(svg[aria-label="Unlike"])').first();
+            if (await unlikeBtn.count() > 0) {
+                const didUnlike = await humanBehavior.maybeUnlike(likeButton, unlikeBtn);
+                if (didUnlike) {
+                    return false; // We unliked it
+                }
+            }
+
             return true;
         }
 
@@ -53,7 +43,7 @@ class InteractionManager {
         const replyButton = postElement.locator('div[role="button"]:has(svg[aria-label="Reply"])').first();
 
         if (await replyButton.count() > 0) {
-            await this.randomClickPosition(replyButton);
+            await humanBehavior.humanClick(replyButton);
 
             // Wait for modal or input
             const page = browserController.page;
@@ -66,26 +56,17 @@ class InteractionManager {
 
             await textbox.waitFor({ state: 'visible' });
 
-            // We need to pass the selector string to humanType, but humanType expects a string selector.
-            // Since humanType uses page.locator(selector), we can't pass a locator object.
-            // We'll modify humanType or just click and type manually here to be safe with .last()
+            await humanBehavior.humanClick(textbox);
 
-            await this.randomClickPosition(textbox);
-
-            // Type with occasional errors and variable speed (inline implementation of humanType logic for locator)
-            for (let i = 0; i < text.length; i++) {
-                const char = text[i];
-                if (Math.random() < 0.05 && i < text.length - 1) {
-                    const possibleTypos = 'qwertyuiopasdfghjklzxcvbnm';
-                    const typo = possibleTypos[Math.floor(Math.random() * possibleTypos.length)];
-                    await page.keyboard.type(typo, { delay: Math.random() * 100 + 50 });
-                    await page.waitForTimeout(Math.random() * 400 + 200);
-                    await page.keyboard.press('Backspace', { delay: Math.random() * 100 + 50 });
-                    await page.waitForTimeout(Math.random() * 200 + 100);
-                }
-                await page.keyboard.type(char, { delay: Math.random() * 150 + 30 });
-                if (Math.random() < 0.1) await page.waitForTimeout(Math.random() * 600 + 200);
+            // 5% chance to type and delete (change of mind)
+            const didDelete = await humanBehavior.maybeTypeAndDelete(page);
+            if (didDelete) {
+                // Still decided to comment after deleting draft
+                await page.waitForTimeout(Math.random() * 1000 + 500);
             }
+
+            // Type with occasional errors and variable speed
+            await humanBehavior.humanType(textbox, text);
 
             // Click Send (Submit) button
             // The submit button is unique: it has a Reply SVG rotated 90 degrees
@@ -98,7 +79,7 @@ class InteractionManager {
             // Wait for it to be visible and enabled
             try {
                 await sendButton.waitFor({ state: 'visible', timeout: 5000 });
-                await this.randomClickPosition(sendButton);
+                await humanBehavior.humanClick(sendButton);
                 console.log('Commented:', text);
                 return true;
             } catch (error) {
@@ -116,7 +97,7 @@ class InteractionManager {
         // For simplicity, let's look for a visible "Follow" button in the post container.
         const followButton = postElement.locator('button:has-text("Follow")');
         if (await followButton.isVisible()) {
-            await this.randomClickPosition(followButton);
+            await humanBehavior.humanClick(followButton);
             console.log('Followed user');
             return true;
         }

@@ -2,6 +2,7 @@ import { browserController } from './core/browser';
 import { feedManager } from './actions/feed';
 import { interactionManager } from './actions/interaction';
 import { llmService } from './core/llm';
+import { humanBehavior } from './core/human-behavior';
 import { config } from './config';
 
 async function testComment() {
@@ -29,7 +30,7 @@ async function testComment() {
 
             // Occasionally idle during warmup (20% chance)
             if (Math.random() < 0.2) {
-                await browserController.randomIdleTime();
+                await humanBehavior.idle(browserController.page!, 2000, 6000);
             }
 
             await browserController.page?.waitForTimeout(Math.random() * 3000 + 1000);
@@ -67,6 +68,11 @@ async function testComment() {
                 // Random mouse movement (25% chance)
                 if (Math.random() < 0.25) {
                     await browserController.randomMouseMovement();
+                }
+
+                // 2% chance of accidental click elsewhere
+                if (Math.random() < 0.02) {
+                    await humanBehavior.maybeAccidentalClick(browserController.page!);
                 }
 
                 // Reading pause (longer for comment consideration)

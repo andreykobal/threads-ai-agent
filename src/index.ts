@@ -2,6 +2,7 @@ import { browserController } from './core/browser';
 import { feedManager } from './actions/feed';
 import { interactionManager } from './actions/interaction';
 import { llmService } from './core/llm';
+import { humanBehavior } from './core/human-behavior';
 import { config } from './config';
 
 async function main() {
@@ -79,7 +80,7 @@ async function main() {
 
                     // Occasionally just idle and stare (10% chance)
                     if (Math.random() < 0.1) {
-                        await browserController.randomIdleTime();
+                        await humanBehavior.idle(browserController.page!, 2000, 8000);
                     }
 
                     // Random mouse movement while reading (20% chance)
@@ -142,7 +143,7 @@ async function main() {
 
             // Between phases - high chance of idle time (40%)
             if (Math.random() < 0.4) {
-                await browserController.randomIdleTime();
+                await humanBehavior.idle(browserController.page!, 2000, 8000);
             }
 
             // Pause before potentially commenting
@@ -244,7 +245,7 @@ async function main() {
 
             // 30% chance to have some idle time at end of cycle
             if (Math.random() < 0.3) {
-                await browserController.randomIdleTime();
+                await humanBehavior.idle(browserController.page!, 2000, 8000);
             }
 
             const cycleCooldown = Math.floor(
